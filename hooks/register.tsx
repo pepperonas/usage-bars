@@ -44,6 +44,14 @@ const prefsA = atom({ plugin: 'usage-bars', key: 'prefs' } as const, {
   lang: 'en',
 } as Prefs)
 
+/**
+ * Between the 5h and 7d sections: one cell of room. The desktop app collapses
+ * every run of whitespace (spaces, no-break spaces, `mono` or not) and ignored a
+ * margin, so it is a braille blank (U+2800): drawn empty, one cell on the
+ * terminal, and no whitespace to collapse.
+ */
+const GAP = '\u2800'
+
 const MODES: readonly Mode[] = ['full', 'compact', 'off']
 const FLAGS = ['animation', 'sound', 'toasts', 'face'] as const
 type Flag = (typeof FLAGS)[number]
@@ -431,11 +439,16 @@ export const register: Register = (on, options) => {
       <Box flexDirection="column">
         {await next(e)}
         <Box key="usage-bars" flexDirection="row">
-          {shown.map((w, i) => (
-            <Box key={w.kind} flexDirection="row" marginRight={i < shown.length - 1 ? 3 : 0}>
+          {shown.map((w, i) => [
+            i > 0 ? (
+              <Box key={`${w.kind}-gap`} flexShrink={0}>
+                <Text>{GAP}</Text>
+              </Box>
+            ) : null,
+            <Box key={w.kind} flexDirection="row">
               {segsOf(w.kind).map((s, j) => text(s, `${w.kind}-${j}`))}
-            </Box>
-          ))}
+            </Box>,
+          ])}
           {compact ? null : (
             <Box position="absolute" top={0} left={0} right={0} display="none" hover={{ display: 'flex' }} backgroundColor="#30363d">
               <Text color="#e6edf3" wrap="truncate-end">

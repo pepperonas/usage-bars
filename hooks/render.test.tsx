@@ -72,6 +72,36 @@ for (const surface of ['terminal', 'desktop'] as const) {
   })
 }
 
+test('one braille blank parts the 5h and 7d sections', async ($, on) => {
+  engine(on)
+  await measure($, [
+    { kind: 'five_hour', percentUsed: 42 },
+    { kind: 'seven_day', percentUsed: 12 },
+  ])
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const t = await all(await mount($, surface))
+    expect(t).toContain('|\u2800|7d ')
+  }
+})
+
+test('the gap sits between the sections and does not shrink on a narrow line', async ($, on) => {
+  engine(on)
+  await measure($, [
+    { kind: 'five_hour', percentUsed: 42, resetsAt: iso(2 * H) },
+    { kind: 'seven_day', percentUsed: 12, resetsAt: iso(80 * H) },
+  ])
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await mount($, surface, 30)
+    const boxes = await ui.findAll({ type: 'Box' })
+    const line = boxes.find((b: any) => b.props.key === 'usage-bars')
+    const keys = line.children.filter((c: any) => c.type === 'Box').map((c: any) => c.props.key)
+    expect(keys).toEqual(['five_hour', 'seven_day-gap', 'seven_day'])
+    const gap = line.children.find((c: any) => c.props?.key === 'seven_day-gap')
+    expect(gap.props.flexShrink).toBe(0)
+    expect(line.text).toContain('\u28007d ')
+  }
+})
+
 test('a response that costs 3 % flashes +3%, then fades away', async ($, on) => {
   const { clock } = engine(on)
   await measure($, [{ kind: 'five_hour', percentUsed: 42 }])
