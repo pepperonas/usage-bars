@@ -14,6 +14,7 @@ import {
   quip,
   rate,
   runsDryAt,
+  shortClock,
   spark,
   tone,
   untilReset,
@@ -38,7 +39,7 @@ export const label = (kind: string) => WINDOWS.find(w => w.kind === kind)?.label
 
 /**
  * One window's segment of the line under the prompt, as plain styled text:
- * `5h ██████▌░░│░░ 42% +3% 😎 ↻ 2h13m ⚠ empty ~16:40`.
+ * `5h ██████▌░░│░░ 42% +3% 😎 ↻ 2h13m ⚠ empty ~16:40`, compact `5h 42% 😎 ↻2h13m ⚠~16:40` (`⚠~Mon` on a later day).
  */
 export function rowSegs(i: RowInput): Seg[] {
   const { limit: l, prefs, now, width, compact } = i
@@ -84,7 +85,7 @@ export function rowSegs(i: RowInput): Seg[] {
   }
   if (prefs.face) out.push({ text: ` ${face(real, paceRatio(real, frac))}` })
   if (until) out.push({ text: compact ? ` ↻${until}` : ` ↻ ${until}`, dim: true })
-  if (dry) out.push(compact ? { text: ' ⚠', color: RED } : { text: ` ${T[lang].dry(clockTime(dry, now, lang))}`, color: RED, bold: true })
+  if (dry) out.push(compact ? { text: ` ⚠~${shortClock(dry, now, lang)}`, color: RED, bold: true } : { text: ` ${T[lang].dry(clockTime(dry, now, lang))}`, color: RED, bold: true })
   return out
 }
 

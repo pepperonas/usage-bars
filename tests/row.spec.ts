@@ -8,7 +8,8 @@ const H = 3600_000
 const iso = (ms: number) => new Date(ms).toISOString()
 const prefs: Prefs = { mode: 'full', style: 'bars', animation: true, sound: false, toasts: true, face: true, lang: 'en' }
 const text = (segs: { text: string }[]) => segs.map(s => s.text).join('')
-const NOW = 10 * H
+// local 10:00, so "today" in clockTime is the same day in every timezone
+const NOW = new Date(2026, 0, 5, 10).getTime()
 
 const row = (over: Partial<Parameters<typeof rowSegs>[0]> = {}) =>
   text(rowSegs({ limit: { kind: 'five_hour', percentUsed: 42, resetsAt: iso(NOW + 2 * H + 13 * 60_000) }, prefs, now: NOW, width: 12, compact: false, ...over }))
@@ -59,6 +60,27 @@ test('the projection warns before the window runs dry', () => {
   const reset = iso(NOW + 3 * H)
   const t = row({ limit: { kind: 'five_hour', percentUsed: 50, resetsAt: reset }, history: { five_hour: [[NOW - H, 20]] } })
   assert.ok(t.includes('⚠ empty ~'))
+})
+
+test('compact rows keep the projection, as a short ⚠~time', () => {
+  const reset = iso(NOW + 3 * H)
+  const t = row({ compact: true, limit: { kind: 'five_hour', percentUsed: 50, resetsAt: reset }, history: { five_hour: [[NOW - H, 20]] } })
+  assert.match(t, / ⚠~\d{1,2}:\d{2}/)
+  assert.equal(t.includes('empty'), false)
+})
+
+test('compact rows give only the weekday when the window runs dry on a later day', () => {
+  // 7d: 20 % → 50 % in a day, empty in about 1.7 days, reset in 5 days
+  const D = 24 * H
+  const t = row({ compact: true, limit: { kind: 'seven_day', percentUsed: 50, resetsAt: iso(NOW + 5 * D) }, history: { seven_day: [[NOW - D, 20]] } })
+  assert.match(t, / ⚠~(Sun|Mon|Tue|Wed|Thu|Fri|Sat)$/)
+})
+
+test('compact rows say nothing of running out while the window will last', () => {
+  // 20 % → 30 % in an hour: 10 %/h, empty in 7 h, after the reset in 3 h
+  const t = row({ compact: true, limit: { kind: 'five_hour', percentUsed: 30, resetsAt: iso(NOW + 3 * H) }, history: { five_hour: [[NOW - H, 20]] } })
+  assert.equal(t.includes('~'), false)
+  assert.equal(t.includes('⚠'), false)
 })
 
 test('the face can be switched off', () => {

@@ -15,7 +15,7 @@
 <h3>👉 <code>/plugin marketplace add pepperonas/usage-bars</code> · <code>/plugin install usage-bars@pepperonas</code> — that's it.</h3>
 
 [![version](https://img.shields.io/badge/version-0.5.0-7B4DFF?style=for-the-badge&logo=anthropic&logoColor=white)](CHANGELOG.md)
-[![node tests](https://img.shields.io/badge/node%20tests-75-2E9E5B?style=for-the-badge&logo=nodedotjs&logoColor=white)](tests)
+[![node tests](https://img.shields.io/badge/node%20tests-78-2E9E5B?style=for-the-badge&logo=nodedotjs&logoColor=white)](tests)
 [![engine tests](https://img.shields.io/badge/engine%20tests-41-2E9E5B?style=for-the-badge&logo=anthropic&logoColor=white)](hooks)
 [![lines of code](https://img.shields.io/badge/lines%20of%20code-0.9k-4B6BDF?style=for-the-badge&logo=typescript&logoColor=white)](hooks)
 
@@ -89,7 +89,7 @@
 - **Gliding bars** — new values ease in over 0.7 s instead of jumping. Animation runs at ~30 fps only while something moves; at rest the mod redraws once a minute.
 - **Pace mark `│`** — where you would be if you spread the window evenly. Fill left of the mark: you're fine. Right of it: you're burning faster than the window lasts.
 - **A face that reads your pace** — 😎 ahead of plan · 🙂 on plan · 😬 too fast · 🥵 from 90 % · 💀 at 100 %. It follows *how* you work, not just how full the bar is.
-- **Projection** — from the samples of the current window the mod computes your burn rate; if you'd run dry before the reset you get `⚠ empty ~16:40`. Silent when you'll make it.
+- **Projection** — from the samples of the current window the mod computes your burn rate; if you'd run dry before the reset you get `⚠ empty ~16:40` (compact: `⚠~16:40`). Silent when you'll make it.
 - **Seconds countdown** — `↻ 2h13m`, and in the last hour `↻ 12m41s`.
 - **Reset, even when idle** — the numbers only change when Claude Code gets an answer. If the window resets while you're away, the mod notices from the reset time, drains the bar to 0 and sparkles: `refuelled ✨`.
 - **Every session shows the same figures** — a session only hears about the limits from its own answers, so an idle one would keep showing old numbers, or zero a window another session already uses. Each session hands what it hears to the others through the mod's store, and every session looks there every 5 seconds.
