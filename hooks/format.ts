@@ -105,20 +105,33 @@ export function face(percent: number, ratio: number | undefined): string {
 export type Rate = { perHour: number; emptyAt?: number }
 
 /**
- * Burn rate from this window's samples, and when it runs dry at that rate.
- * Needs 10 minutes of samples inside the current window and a rising value.
+ * Burn rate in this window, and when it runs dry at that rate.
+ *
+ * Trusting a climb needs samples spanning 1/30 of the window (10 min of a 5h
+ * window, 5.6 h of a 7-day one): over less, one whole-percent tick reads as a
+ * steep climb. Then the rise since the first sample inside the window counts,
+ * and a flat line means no burn. With shorter history (just installed, a new
+ * session) the whole-window average stands in: every window starts at 0 %, so
+ * it is the percent over the time since the window began. A window younger than
+ * that span has no rate yet.
  */
 export function rate(samples: readonly Sample[] | undefined, kind: string, resetsAt: string | undefined, percent: number, now: number): Rate | undefined {
   const len = windowLength(kind)
   const at = resetsAt ? Date.parse(resetsAt) : NaN
-  if (!samples?.length || !len || Number.isNaN(at)) return undefined
+  if (!len || Number.isNaN(at)) return undefined
   const start = at - len
-  const first = samples.find(([t]) => t >= start)
-  if (!first) return undefined
-  const span = now - first[0]
-  const rise = percent - first[1]
-  if (span < 10 * 60_000 || rise <= 0) return undefined
-  const perMs = rise / span
+  const minSpan = len / 30
+  const first = samples?.find(([t]) => t >= start)
+  let perMs: number
+  if (first && now - first[0] >= minSpan) {
+    const rise = percent - first[1]
+    if (rise <= 0) return undefined
+    perMs = rise / (now - first[0])
+  } else {
+    const age = now - start
+    if (age < minSpan || percent <= 0) return undefined
+    perMs = percent / age
+  }
   return { perHour: perMs * 3600_000, emptyAt: percent >= 100 ? now : now + (100 - percent) / perMs }
 }
 

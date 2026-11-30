@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- The 7-day projection no longer cries wolf right after install. It trusted a climb after 10
+  minutes of samples, so a single 12 → 13 % tick read as 3 %/h and warned `⚠~Tue` with five days
+  left. A climb now needs samples spanning 1/30 of the window (still 10 minutes for 5h, 5.6 hours
+  for 7d); with less history the whole-window average stands in.
+
 ## [0.5.0] - 2026-10-12
 
 ### Changed

@@ -89,13 +89,34 @@ test('rate projects when the window runs dry', () => {
   assert.equal(runsDryAt(rate([[now - H, 45]], 'five_hour', reset, 50, now), reset), undefined)
 })
 
-test('rate ignores the previous window, short spans and flat lines', () => {
+test('short history falls back to the whole-window average; flat lines and young windows give none', () => {
   const now = 10 * H
-  const reset = iso(now + 3 * H)
-  assert.equal(rate([[now - 2.5 * H, 0]], 'five_hour', reset, 50, now), undefined)
-  assert.equal(rate([[now - 5 * 60_000, 40]], 'five_hour', reset, 50, now), undefined)
+  const reset = iso(now + 3 * H) // window began 2h ago: 50 % in 2h = 25 %/h
+  // the previous window's sample doesn't count: 25 %/h, not 50 % over 2.5h
+  assert.equal(Math.round(rate([[now - 2.5 * H, 0]], 'five_hour', reset, 50, now)!.perHour), 25)
+  assert.equal(Math.round(rate([[now - 5 * 60_000, 40]], 'five_hour', reset, 50, now)!.perHour), 25)
+  assert.equal(Math.round(rate([], 'five_hour', reset, 50, now)!.perHour), 25)
+  assert.equal(Math.round(rate(undefined, 'five_hour', reset, 50, now)!.perHour), 25)
   assert.equal(rate([[now - H, 50]], 'five_hour', reset, 50, now), undefined)
-  assert.equal(rate([], 'five_hour', reset, 50, now), undefined)
+  assert.equal(rate([], 'five_hour', iso(now + 5 * H - 4 * 60_000), 3, now), undefined)
+  assert.equal(rate([], 'five_hour', reset, 0, now), undefined)
+})
+
+test('a 7-day window needs hours of samples before it trusts the recent climb', () => {
+  const now = 100 * H
+  const reset = iso(now + (5 * 24 + 11) * H) // 5d 11h left, so the window began 37h ago
+  // one whole-percent tick 20 minutes after install: the window average (13 % in 37h), not 3 %/h
+  const tick = rate([[now - 20 * 60_000, 12]], 'seven_day', reset, 13, now)!
+  assert.equal(Math.round(tick.perHour * 100), 35)
+  assert.equal(runsDryAt(tick, reset), undefined)
+  assert.equal(runsDryAt(rate([[now - 5 * H, 12]], 'seven_day', reset, 13, now), reset), undefined)
+  // the average still warns when the whole window has been heavy: 90 % in 37h
+  const heavy = rate([[now - 20 * 60_000, 89]], 'seven_day', reset, 90, now)!
+  assert.ok(Math.abs(runsDryAt(heavy, reset)! - (now + (10 / 90) * 37 * H)) < 1)
+  // a real climb over six hours projects from the climb
+  const r = rate([[now - 6 * H, 10]], 'seven_day', reset, 70, now)!
+  assert.equal(Math.round(r.perHour), 10)
+  assert.equal(runsDryAt(r, reset), now + 3 * H)
 })
 
 test('appendSample keeps eight days and skips repeats', () => {

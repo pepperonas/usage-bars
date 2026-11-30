@@ -15,8 +15,8 @@
 <h3>👉 <code>/plugin marketplace add pepperonas/usage-bars</code> · <code>/plugin install usage-bars@pepperonas</code> — that's it.</h3>
 
 [![version](https://img.shields.io/badge/version-0.5.0-7B4DFF?style=for-the-badge&logo=anthropic&logoColor=white)](CHANGELOG.md)
-[![node tests](https://img.shields.io/badge/node%20tests-75-2E9E5B?style=for-the-badge&logo=nodedotjs&logoColor=white)](tests)
-[![engine tests](https://img.shields.io/badge/engine%20tests-41-2E9E5B?style=for-the-badge&logo=anthropic&logoColor=white)](hooks)
+[![node tests](https://img.shields.io/badge/node%20tests-76-2E9E5B?style=for-the-badge&logo=nodedotjs&logoColor=white)](tests)
+[![engine tests](https://img.shields.io/badge/engine%20tests-43-2E9E5B?style=for-the-badge&logo=anthropic&logoColor=white)](hooks)
 [![lines of code](https://img.shields.io/badge/lines%20of%20code-0.9k-4B6BDF?style=for-the-badge&logo=typescript&logoColor=white)](hooks)
 
 [![CI](https://img.shields.io/github/actions/workflow/status/pepperonas/usage-bars/ci.yml?branch=main&label=CI&logo=github)](https://github.com/pepperonas/usage-bars/actions/workflows/ci.yml)
@@ -199,7 +199,7 @@ The defaults live in `/config` under **usage-bars**:
 - **Shared between sessions.** Each fresh reading is merged into `latest` in `$.store` (one file for all sessions, read from disk on every get), and each session merges `latest` back every 5 s and at its start. The merge needs no timestamps, so a stale session can't pull the figures back: a window whose reset passed reads 0, a later reset time is a later window and wins, and within one window the higher percent wins (usage only grows until the reset). The history is merged the same way instead of overwritten.
 - **Drawing.** A `ui.render` hook on the `PromptHint` component returns the engine's own hint line *plus* one row — the shortcuts and pills keep working.
 - **Pace.** `elapsed = 1 − (resetsAt − now) / window`; the mark sits at that share of the bar, and `used / elapsed` picks the face.
-- **Projection.** Burn rate = rise since the first sample *inside the current window* ÷ time; it needs 10 minutes of samples and a rising value. Samples from the previous window never count.
+- **Projection.** Burn rate = rise since the first sample *inside the current window* ÷ time, once the samples span 1/30 of the window (10 minutes of the 5-hour one, 5.6 hours of the 7-day one) — over less, one whole-percent tick would read as a steep climb. With shorter history (just installed, a fresh session) the whole-window average stands in: percent ÷ time since the window began. A flat line, or a window younger than that span, gives no projection. Samples from the previous window never count.
 - **History.** Up to 3000 samples, 8 days, in `$.store` — that's what the sparklines, the record and the once-per-window toasts are built on. A reading only arrives when a window moves, so the ticker records a steady value again every 10 minutes; a `·` in a sparkline then really means no session was running.
 
 ### 🔒 Privacy

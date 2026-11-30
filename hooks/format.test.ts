@@ -60,8 +60,36 @@ describe('format', () => {
     expect(runsDryAt(r, reset)).toBe(now + (50 / 30) * H)
     // slow burner reaches the reset
     expect(runsDryAt(rate([[now - H, 45]], 'five_hour', reset, 50, now), reset)).toBeUndefined()
-    // samples from the previous window don't count
-    expect(rate([[now - 2.5 * H, 0]], 'five_hour', reset, 50, now)).toBeUndefined()
+    // samples from the previous window don't count: 50 % over the 2h of this window, not 50 % over 2.5h
+    expect(Math.round(rate([[now - 2.5 * H, 0]], 'five_hour', reset, 50, now)!.perHour)).toBe(25)
+  })
+  test('short history falls back to the whole-window average', async () => {
+    const now = 10 * H
+    const reset = iso(now + 3 * H) // window began at now-2h: 50 % in 2h = 25 %/h
+    expect(Math.round(rate([[now - 5 * 60_000, 40]], 'five_hour', reset, 50, now)!.perHour)).toBe(25)
+    expect(Math.round(rate([], 'five_hour', reset, 50, now)!.perHour)).toBe(25)
+    expect(Math.round(rate(undefined, 'five_hour', reset, 50, now)!.perHour)).toBe(25)
+    // a flat line over enough time is no burn, not an average
+    expect(rate([[now - H, 50]], 'five_hour', reset, 50, now)).toBeUndefined()
+    // a window younger than the minimum span says nothing
+    expect(rate([], 'five_hour', iso(now + 5 * H - 4 * 60_000), 3, now)).toBeUndefined()
+    expect(rate([], 'five_hour', reset, 0, now)).toBeUndefined()
+  })
+  test('a 7-day window needs hours of samples before it trusts the recent climb', async () => {
+    const now = 100 * H
+    const reset = iso(now + (5 * 24 + 11) * H) // 5d 11h left, so the window began 37h ago
+    // one whole-percent tick 20 minutes after install: the window average (13 % in 37h), not 3 %/h
+    const tick = rate([[now - 20 * 60_000, 12]], 'seven_day', reset, 13, now)!
+    expect(Math.round(tick.perHour * 100)).toBe(35)
+    expect(runsDryAt(tick, reset)).toBeUndefined()
+    expect(runsDryAt(rate([[now - 5 * H, 12]], 'seven_day', reset, 13, now), reset)).toBeUndefined()
+    // the average still warns when the whole window has been heavy: 90 % in 37h
+    const heavy = rate([[now - 20 * 60_000, 89]], 'seven_day', reset, 90, now)!
+    expect(Math.abs(runsDryAt(heavy, reset)! - (now + (10 / 90) * 37 * H)) < 1).toBe(true)
+    // a real climb over six hours projects from the climb
+    const r = rate([[now - 6 * H, 10]], 'seven_day', reset, 70, now)!
+    expect(Math.round(r.perHour)).toBe(10)
+    expect(runsDryAt(r, reset)).toBe(now + 3 * H)
   })
   test('appendSample prunes old samples and skips repeats', async () => {
     const now = 20 * 86400_000
